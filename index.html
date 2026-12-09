@@ -2,9 +2,10 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nova AI">
 <meta name="theme-color" content="#0a0a0f">
 <title>Nova AI</title>
 <link rel="manifest" href="manifest.json">
@@ -19,34 +20,36 @@
 }
 html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 button{font-family:inherit;cursor:pointer;border:none;background:none;color:var(--text)}
-input,textarea{font-family:inherit;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:15px;outline:none;width:100%}
-input:focus,textarea:focus{border-color:var(--accent)}
+input,textarea,select{font-family:inherit;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:16px;outline:none;width:100%}
+input:focus,textarea:focus,select:focus{border-color:var(--accent)}
 textarea{resize:none}
 
 .app{display:flex;flex-direction:column;height:100%;padding-top:var(--safe-top)}
+@supports (height:100dvh){.app{height:100dvh}}
 
-/* Nav */
-.nav{display:flex;background:var(--surface);border-bottom:1px solid var(--border);overflow-x:auto;-webkit-overflow-scrolling:touch;flex-shrink:0}
-.nav button{flex:1;min-width:0;padding:14px 8px 12px;font-size:13px;font-weight:600;color:var(--text2);border-bottom:2px solid transparent;white-space:nowrap;transition:all .2s}
+.nav{display:flex;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0}
+.nav button{flex:1;min-width:0;padding:14px 8px 12px;font-size:14px;font-weight:600;color:var(--text2);border-bottom:2px solid transparent;white-space:nowrap;transition:all .2s}
 .nav button.active{color:var(--accent2);border-bottom-color:var(--accent)}
 
-/* Pages */
-.page{display:none;flex:1;flex-direction:column;overflow:hidden}
+.page{display:none;flex:1;flex-direction:column;overflow:hidden;min-height:0}
 .page.active{display:flex}
 
-/* Chat */
 .chat-messages{flex:1;overflow-y:auto;padding:16px;-webkit-overflow-scrolling:touch}
 .msg{margin-bottom:16px;max-width:88%;animation:fadeIn .3s}
 .msg.user{margin-left:auto}
 .msg.assistant{margin-right:auto}
-.msg-bubble{padding:12px 16px;border-radius:16px;font-size:15px;line-height:1.5;word-wrap:break-word;white-space:pre-wrap}
+.msg-bubble{padding:12px 16px;border-radius:16px;font-size:15px;line-height:1.5;word-wrap:break-word;overflow-wrap:anywhere;white-space:pre-wrap}
 .msg.user .msg-bubble{background:var(--accent);border-bottom-right-radius:4px}
 .msg.assistant .msg-bubble{background:var(--surface2);border-bottom-left-radius:4px}
+.msg.error .msg-bubble{background:rgba(255,107,107,.12);color:var(--danger);font-size:13px}
+.msg-bubble code{background:rgba(0,0,0,.35);padding:1px 5px;border-radius:4px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.msg-bubble pre{background:rgba(0,0,0,.4);padding:10px 12px;border-radius:8px;overflow-x:auto;margin:6px 0;white-space:pre}
+.msg-bubble pre code{background:none;padding:0}
 .msg-time{font-size:11px;color:var(--text2);margin-top:4px;padding:0 4px}
 .msg.user .msg-time{text-align:right}
 .typing{display:none;margin-bottom:16px}
 .typing.show{display:block}
-.typing .msg-bubble{background:var(--surface2);border-bottom-left-radius:4px;padding:12px 20px}
+.typing-bubble{display:inline-block;background:var(--surface2);border-radius:16px;border-bottom-left-radius:4px;padding:14px 20px}
 .dot-pulse{display:flex;gap:4px;align-items:center}
 .dot-pulse span{width:7px;height:7px;border-radius:50%;background:var(--text2);animation:pulse 1.4s infinite}
 .dot-pulse span:nth-child(2){animation-delay:.2s}
@@ -54,16 +57,15 @@ textarea{resize:none}
 @keyframes pulse{0%,80%,100%{opacity:.3;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
 @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 
-.chat-input-area{display:flex;gap:8px;padding:12px 16px;padding-bottom:calc(12px + var(--safe-bottom));background:var(--surface);border-top:1px solid var(--border)}
-.chat-input-area textarea{max-height:100px;min-height:42px;border-radius:20px;padding:10px 16px;line-height:1.4}
-.send-btn{width:42px;height:42px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:opacity .2s}
+.chat-input-area{display:flex;gap:8px;padding:12px 16px;padding-bottom:calc(12px + var(--safe-bottom));background:var(--surface);border-top:1px solid var(--border);flex-shrink:0}
+.chat-input-area textarea{max-height:120px;min-height:42px;border-radius:20px;padding:10px 16px;line-height:1.4}
+.send-btn{width:42px;height:42px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:opacity .2s;align-self:flex-end}
 .send-btn:disabled{opacity:.4}
 .send-btn svg{width:20px;height:20px;fill:white}
+.send-btn.stop{background:var(--danger)}
 
-/* Knowledge Base */
 .kb-header{padding:16px;display:flex;gap:8px;flex-shrink:0}
-.kb-header input{flex:1}
-.kb-list{flex:1;overflow-y:auto;padding:0 16px 16px;-webkit-overflow-scrolling:touch}
+.kb-list{flex:1;overflow-y:auto;padding:0 16px 96px;-webkit-overflow-scrolling:touch}
 .kb-item{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px}
 .kb-item-title{font-weight:600;font-size:15px;margin-bottom:4px}
 .kb-item-cat{font-size:12px;color:var(--accent2);margin-bottom:6px}
@@ -75,7 +77,6 @@ textarea{resize:none}
 .kb-empty{text-align:center;padding:60px 20px;color:var(--text2)}
 .kb-empty h3{font-size:18px;margin-bottom:8px;color:var(--text)}
 
-/* Add KB Modal */
 .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100;align-items:flex-end;justify-content:center}
 .modal-overlay.show{display:flex}
 .modal{background:var(--surface);border-radius:16px 16px 0 0;width:100%;max-width:500px;max-height:85vh;display:flex;flex-direction:column;padding-bottom:var(--safe-bottom)}
@@ -83,636 +84,639 @@ textarea{resize:none}
 .modal-header h3{font-size:17px}
 .modal-body{padding:20px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
 .modal-body label{font-size:13px;color:var(--text2);font-weight:600;display:block;margin-bottom:4px}
-.modal-body textarea{min-height:120px}
+.modal-body textarea{min-height:140px}
 .action-btn{padding:12px;border-radius:10px;font-size:15px;font-weight:600;text-align:center;transition:opacity .2s}
 .action-btn.primary{background:var(--accent);color:white}
+.action-btn.secondary{background:var(--surface3)}
 .action-btn:disabled{opacity:.5}
-.add-kb-btn{position:fixed;bottom:calc(80px + var(--safe-bottom));right:20px;width:52px;height:52px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(108,92,231,.4);z-index:50;font-size:24px;color:white}
+.add-kb-btn{position:absolute;bottom:calc(24px + var(--safe-bottom));right:20px;width:56px;height:56px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(108,92,231,.4);z-index:50;font-size:28px;color:white}
+#page-kb{position:relative}
 
-/* Settings */
 .settings-page{padding:20px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(20px + var(--safe-bottom))}
 .settings-section{margin-bottom:24px}
 .settings-section h3{font-size:14px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px}
 .setting-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:10px}
 .setting-card label{font-size:13px;color:var(--text2);display:block;margin-bottom:6px}
-.setting-card input[type=password],.setting-card input[type=text],.setting-card select{width:100%}
-.setting-card select{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:15px}
+.setting-card select{background:var(--surface)}
 .api-status{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px}
-.api-status .dot{width:8px;height:8px;border-radius:50%}
+.api-status .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
 .api-status .dot.ok{background:var(--success)}
 .api-status .dot.err{background:var(--danger)}
+.api-status .dot.wait{background:var(--warn)}
 .api-status .dot.none{background:var(--text2)}
-.danger-zone{margin-top:40px}
+.hint{font-size:12px;color:var(--text2);margin-top:8px;line-height:1.4}
 .danger-zone button{width:100%;padding:12px;border-radius:10px;background:rgba(255,107,107,.12);color:var(--danger);font-size:15px;font-weight:600;margin-bottom:10px}
-.stats-row{display:flex;gap:10px;margin-bottom:16px}
+.stats-row{display:flex;gap:10px;margin-bottom:20px}
 .stat-card{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;text-align:center}
 .stat-card .num{font-size:24px;font-weight:700;color:var(--accent2)}
 .stat-card .lbl{font-size:12px;color:var(--text2);margin-top:4px}
+.sys-prompt-area{min-height:90px}
 
-/* System prompt */
-.sys-prompt-area{min-height:80px}
-
-/* Welcome */
-.welcome{text-align:center;padding:40px 24px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.welcome{text-align:center;padding:40px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%}
 .welcome h2{font-size:22px;margin-bottom:8px}
 .welcome p{color:var(--text2);font-size:15px;line-height:1.5;max-width:300px}
 .welcome .suggestions{display:flex;flex-direction:column;gap:8px;margin-top:24px;width:100%;max-width:320px}
-.welcome .suggestions button{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;font-size:14px;text-align:left;color:var(--text);transition:border-color .2s}
+.welcome .suggestions button{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;font-size:14px;text-align:left;color:var(--text)}
 .welcome .suggestions button:active{border-color:var(--accent)}
 
 .context-badge{display:inline-flex;align-items:center;gap:4px;background:rgba(108,92,231,.15);color:var(--accent2);font-size:11px;padding:3px 8px;border-radius:10px;margin-bottom:4px}
-.context-badge svg{width:12px;height:12px;fill:var(--accent2)}
 </style>
 </head>
 <body>
 <div class="app">
   <nav class="nav">
-    <button class="active" data-page="chat">Chat</button>
-    <button data-page="kb">Bilgi Tabani</button>
+    <button class="active" data-page="chat">Sohbet</button>
+    <button data-page="kb">Bilgi Tabanı</button>
     <button data-page="settings">Ayarlar</button>
   </nav>
 
-  <!-- Chat Page -->
   <div class="page active" id="page-chat">
     <div class="chat-messages" id="chatMessages">
       <div class="welcome" id="welcome">
         <h2>Nova AI</h2>
-        <p>Groq ile calisir. Bilgi tabanini besle, sorularini sor.</p>
+        <p>Groq ile çalışır. Bilgi tabanını besle, sorularını sor.</p>
         <div class="suggestions">
-          <button onclick="quickAsk('Merhaba, neler yapabilirsin?')">Merhaba, neler yapabilirsin?</button>
-          <button onclick="quickAsk('Bilgi tabanima nasil bilgi eklerim?')">Bilgi tabanima nasil bilgi eklerim?</button>
-          <button onclick="quickAsk('Bugunun tarihini ve haberlerini ozetle')">Bugunun haberlerini ozetle</button>
+          <button data-ask="Merhaba, neler yapabilirsin?">Merhaba, neler yapabilirsin?</button>
+          <button data-ask="Bilgi tabanıma nasıl bilgi eklerim?">Bilgi tabanıma nasıl bilgi eklerim?</button>
         </div>
       </div>
       <div class="typing" id="typing">
-        <div class="msg assistant">
-          <div class="msg-bubble"><div class="dot-pulse"><span></span><span></span><span></span></div></div>
-        </div>
+        <div class="typing-bubble"><div class="dot-pulse"><span></span><span></span><span></span></div></div>
       </div>
     </div>
     <div class="chat-input-area">
-      <textarea id="chatInput" rows="1" placeholder="Mesajini yaz..." oninput="autoResize(this)"></textarea>
-      <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>
-        <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
-      </button>
+      <textarea id="chatInput" rows="1" placeholder="Mesajını yaz..."></textarea>
+      <button class="send-btn" id="sendBtn" disabled aria-label="Gönder"></button>
     </div>
   </div>
 
-  <!-- Knowledge Base Page -->
   <div class="page" id="page-kb">
     <div class="kb-header">
-      <input type="text" id="kbSearch" placeholder="Bilgi ara..." oninput="renderKB()">
+      <input type="text" id="kbSearch" placeholder="Bilgi ara...">
     </div>
     <div class="kb-list" id="kbList"></div>
-    <button class="add-kb-btn" onclick="openKBModal()">+</button>
+    <button class="add-kb-btn" id="addKbBtn" aria-label="Bilgi ekle">+</button>
   </div>
 
-  <!-- Settings Page -->
   <div class="page settings-page" id="page-settings">
     <div class="stats-row">
       <div class="stat-card"><div class="num" id="statMsgs">0</div><div class="lbl">Mesaj</div></div>
       <div class="stat-card"><div class="num" id="statKB">0</div><div class="lbl">Bilgi</div></div>
-      <div class="stat-card"><div class="num" id="statChats">0</div><div class="lbl">Sohbet</div></div>
+      <div class="stat-card"><div class="num" id="statChats">0</div><div class="lbl">Soru</div></div>
     </div>
 
     <div class="settings-section">
       <h3>Groq API</h3>
       <div class="setting-card">
-        <label>API Anahtari</label>
-        <input type="password" id="apiKey" placeholder="gsk_..." oninput="saveSettings()">
-        <div class="api-status" id="apiStatus">
-          <div class="dot none"></div><span>Ayarlanmadi</span>
-        </div>
-        <p style="font-size:12px;color:var(--text2);margin-top:8px">
-          Ucretsiz: <a href="https://console.groq.com" target="_blank" rel="noopener" style="color:var(--accent2)">console.groq.com</a> adresinden alin
-        </p>
+        <label for="apiKey">API Anahtarı</label>
+        <input type="password" id="apiKey" placeholder="gsk_..." autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div class="api-status" id="apiStatus"><div class="dot none"></div><span>Ayarlanmadı</span></div>
+        <p class="hint">Ücretsiz anahtar: <a href="https://console.groq.com/keys" target="_blank" rel="noopener" style="color:var(--accent2)">console.groq.com</a>. Anahtar sadece bu cihazda saklanır, otomatik kaydedilir.</p>
       </div>
       <div class="setting-card">
-        <label>Model</label>
-        <select id="modelSelect" onchange="saveSettings()"></select>
-        <button class="action-btn" style="margin-top:8px;padding:8px;font-size:13px;background:var(--surface3)" onclick="fetchModels()">Modelleri Guncelle</button>
+        <label for="modelSelect">Model</label>
+        <select id="modelSelect"></select>
+        <button class="action-btn secondary" style="margin-top:8px;padding:8px;font-size:13px;width:100%" id="refreshModelsBtn">Modelleri Güncelle</button>
       </div>
     </div>
 
     <div class="settings-section">
       <h3>Sistem Promptu</h3>
       <div class="setting-card">
-        <label>AI'nin davranisini belirle</label>
-        <textarea class="sys-prompt-area" id="sysPrompt" placeholder="Ornek: Sen yardimci bir asistansin..." oninput="saveSettings()"></textarea>
+        <label for="sysPrompt">AI'nın davranışını belirle (boş bırakırsan varsayılan kullanılır)</label>
+        <textarea class="sys-prompt-area" id="sysPrompt" placeholder="Örnek: Sen yardımcı bir asistansın..."></textarea>
       </div>
     </div>
 
     <div class="settings-section">
       <h3>Veri</h3>
       <div class="setting-card">
-        <label>Bilgi Tabani</label>
+        <label>Bilgi Tabanı Yedeği</label>
         <div style="display:flex;gap:8px;margin-top:8px">
-          <button class="action-btn primary" style="flex:1;padding:10px;font-size:14px" onclick="exportData()">Disa Aktar</button>
-          <button class="action-btn" style="flex:1;padding:10px;font-size:14px;background:var(--surface3)" onclick="importData()">Ice Aktar</button>
+          <button class="action-btn primary" style="flex:1;padding:10px;font-size:14px" id="exportBtn">Dışa Aktar</button>
+          <button class="action-btn secondary" style="flex:1;padding:10px;font-size:14px" id="importBtn">İçe Aktar</button>
         </div>
       </div>
     </div>
 
     <div class="settings-section danger-zone">
       <h3>Tehlikeli Alan</h3>
-      <button onclick="clearChat()">Sohbeti Temizle</button>
-      <button onclick="clearAllData()">Tum Verileri Sil</button>
+      <button id="clearChatBtn">Sohbeti Temizle</button>
+      <button id="clearAllBtn">Tüm Verileri Sil</button>
     </div>
   </div>
 </div>
 
-<!-- Add/Edit KB Modal -->
 <div class="modal-overlay" id="kbModal">
   <div class="modal">
     <div class="modal-header">
       <h3 id="kbModalTitle">Bilgi Ekle</h3>
-      <button onclick="closeKBModal()" style="font-size:20px;padding:4px">&times;</button>
+      <button id="kbCloseBtn" style="font-size:24px;padding:4px 8px" aria-label="Kapat">&times;</button>
     </div>
     <div class="modal-body">
-      <div><label>Baslik</label><input type="text" id="kbTitle" placeholder="Konu basligi"></div>
-      <div><label>Kategori</label><input type="text" id="kbCat" placeholder="Ornek: programlama, genel, kisisel"></div>
-      <div><label>Icerik</label><textarea id="kbContent" placeholder="Bilgiyi buraya yaz..."></textarea></div>
-      <button class="action-btn primary" id="kbSaveBtn" onclick="saveKBEntry()">Kaydet</button>
+      <div><label for="kbTitle">Başlık</label><input type="text" id="kbTitle" placeholder="Konu başlığı"></div>
+      <div><label for="kbCat">Kategori</label><input type="text" id="kbCat" placeholder="Örnek: programlama, genel, kişisel"></div>
+      <div><label for="kbContent">İçerik</label><textarea id="kbContent" placeholder="Bilgiyi buraya yaz..."></textarea></div>
+      <button class="action-btn primary" id="kbSaveBtn">Kaydet</button>
     </div>
   </div>
 </div>
 
-<input type="file" id="importFile" accept=".json" style="display:none" onchange="handleImport(event)">
+<input type="file" id="importFile" accept=".json,application/json" style="display:none">
 
 <script>
-const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const API_BASE = 'https://api.groq.com/openai/v1';
+const STORE_KEY = 'nova-ai-state';
+const DEFAULT_SYS = 'Sen yardımcı, bilgili ve samimi bir AI asistanısın. Kullanıcı hangi dilde yazarsa o dilde cevap ver.';
+const NON_CHAT = /whisper|tts|orpheus|guard|playai|distil|prompt-guard/i;
+const PREFERRED = [/qwen3/i, /gpt-oss-120b/i, /llama.*70b/i, /gpt-oss/i, /llama/i];
+const ICON_SEND = '<svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>';
+const ICON_STOP = '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
 
-const FALLBACK_MODELS = [
-  { id: 'llama3-70b-8192', name: 'Llama 3 70B' },
-  { id: 'llama3-8b-8192', name: 'Llama 3 8B (Hizli)' },
-  { id: 'mixtral-8x7b-32768', name: 'Mixtral 8x7B' },
-  { id: 'gemma2-9b-it', name: 'Gemma 2 9B' }
-];
+const $ = id => document.getElementById(id);
 
-let state = {
-  messages: [],
-  kb: [],
-  settings: { apiKey: '', model: '', sysPrompt: '', models: [] },
-  editingKBId: null
-};
+function defaultState() {
+  return { messages: [], kb: [], settings: { apiKey: '', model: '', sysPrompt: '', models: [] } };
+}
+
+let state = defaultState();
+let editingKBId = null;
+let abortCtrl = null;
+let busy = false;
 
 function load() {
   try {
-    const s = localStorage.getItem('nova-ai-state');
-    if (s) { const d = JSON.parse(s); Object.assign(state, d); }
-  } catch(e) {}
-  document.getElementById('apiKey').value = state.settings.apiKey;
-  document.getElementById('sysPrompt').value = state.settings.sysPrompt;
+    const d = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if (d && typeof d === 'object') {
+      state.messages = Array.isArray(d.messages) ? d.messages : [];
+      state.kb = Array.isArray(d.kb) ? d.kb : [];
+      state.settings = Object.assign(defaultState().settings, d.settings || {});
+      if (!Array.isArray(state.settings.models)) state.settings.models = [];
+    }
+  } catch (e) {}
+  state.messages = state.messages.filter(m => m && typeof m.content === 'string' && m.content.trim());
+  state.messages.forEach(m => {
+    if (m.role === 'assistant' && m.content.startsWith('Hata:')) m.error = true;
+  });
+  $('apiKey').value = state.settings.apiKey;
+  $('sysPrompt').value = state.settings.sysPrompt;
   populateModelSelect();
   updateApiStatus();
   renderMessages();
   renderKB();
   updateStats();
+  updateSendBtn();
+  if (state.settings.apiKey && state.settings.models.length === 0) fetchModels(true);
 }
 
 function save() {
-  try { localStorage.setItem('nova-ai-state', JSON.stringify(state)); } catch(e) {}
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+  catch (e) { alert('Kaydedilemedi: cihaz depolaması dolu olabilir.'); }
 }
 
-function saveSettings() {
-  state.settings.apiKey = document.getElementById('apiKey').value.trim();
-  state.settings.model = document.getElementById('modelSelect').value;
-  state.settings.sysPrompt = document.getElementById('sysPrompt').value.trim();
-  updateApiStatus();
+// ---------- Settings ----------
+let keyTimer = null;
+$('apiKey').addEventListener('input', () => {
+  state.settings.apiKey = $('apiKey').value.trim();
+  state.settings.models = [];
   save();
+  updateApiStatus();
+  clearTimeout(keyTimer);
+  if (state.settings.apiKey.length >= 20) keyTimer = setTimeout(() => fetchModels(true), 700);
+});
+$('modelSelect').addEventListener('change', () => { state.settings.model = $('modelSelect').value; save(); });
+$('sysPrompt').addEventListener('input', () => { state.settings.sysPrompt = $('sysPrompt').value.trim(); save(); });
+$('refreshModelsBtn').addEventListener('click', () => fetchModels(false));
+
+function pickDefaultModel(models) {
+  for (const re of PREFERRED) {
+    const m = models.find(x => re.test(x.id));
+    if (m) return m.id;
+  }
+  return models[0] ? models[0].id : '';
 }
 
 function populateModelSelect() {
-  const sel = document.getElementById('modelSelect');
-  const models = state.settings.models.length > 0 ? state.settings.models : FALLBACK_MODELS;
-  sel.innerHTML = models.map(m =>
-    `<option value="${m.id}"${m.id === state.settings.model ? ' selected' : ''}>${m.name || m.id}</option>`
-  ).join('');
-  if (!state.settings.model && models.length > 0) {
-    state.settings.model = models[0].id;
+  const sel = $('modelSelect');
+  const models = state.settings.models;
+  if (models.length === 0) {
+    sel.innerHTML = '<option value="">Önce API anahtarını gir</option>';
+    return;
+  }
+  if (!models.some(m => m.id === state.settings.model)) {
+    state.settings.model = pickDefaultModel(models);
     save();
   }
+  sel.innerHTML = models.map(m =>
+    `<option value="${escapeHtml(m.id)}"${m.id === state.settings.model ? ' selected' : ''}>${escapeHtml(m.id)}</option>`
+  ).join('');
 }
 
-async function fetchModels() {
-  if (!state.settings.apiKey) { alert('Once API anahtarini girin'); return; }
+let modelsStatus = '';
+async function fetchModels(silent) {
+  const key = state.settings.apiKey;
+  if (!key) { if (!silent) alert('Önce API anahtarını gir.'); return; }
+  modelsStatus = 'loading'; updateApiStatus();
   try {
-    const res = await fetch('https://api.groq.com/openai/v1/models', {
-      headers: { 'Authorization': 'Bearer ' + state.settings.apiKey }
-    });
-    if (!res.ok) throw new Error('API hatasi: ' + res.status);
+    const res = await fetch(API_BASE + '/models', { headers: { 'Authorization': 'Bearer ' + key } });
+    if (key !== state.settings.apiKey) return;
+    if (res.status === 401 || res.status === 403) { modelsStatus = 'badkey'; updateApiStatus(); return; }
+    if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
-    const chatModels = data.data
-      .filter(m => m.id && !m.id.includes('whisper') && !m.id.includes('tts') && !m.id.includes('guard'))
-      .sort((a, b) => a.id.localeCompare(b.id))
-      .map(m => ({ id: m.id, name: m.id }));
-    if (chatModels.length > 0) {
-      state.settings.models = chatModels;
-      if (!chatModels.find(m => m.id === state.settings.model)) {
-        state.settings.model = chatModels[0].id;
-      }
-      save(); populateModelSelect();
-      updateApiStatus();
-      alert(chatModels.length + ' model yuklendi!');
-    }
-  } catch(e) { alert('Model listesi alinamadi: ' + e.message); }
+    const models = (data.data || [])
+      .filter(m => m && m.id && !NON_CHAT.test(m.id) && m.active !== false)
+      .map(m => ({ id: m.id }))
+      .sort((a, b) => a.id.localeCompare(b.id));
+    state.settings.models = models;
+    modelsStatus = models.length ? 'ok' : 'none';
+    save(); populateModelSelect(); updateApiStatus();
+    if (!silent) alert(models.length + ' model yüklendi.');
+  } catch (e) {
+    modelsStatus = 'neterr'; updateApiStatus();
+    if (!silent) alert('Model listesi alınamadı: ' + e.message);
+  }
 }
 
 function updateApiStatus() {
-  const el = document.getElementById('apiStatus');
   const key = state.settings.apiKey;
-  if (!key) {
-    el.innerHTML = '<div class="dot none"></div><span>Ayarlanmadi</span>';
-  } else if (key.startsWith('gsk_')) {
-    el.innerHTML = '<div class="dot ok"></div><span>Hazir</span>';
-    if (state.settings.models.length === 0) fetchModels();
-  } else {
-    el.innerHTML = '<div class="dot err"></div><span>Gecersiz format (gsk_ ile baslamali)</span>';
+  let dot = 'none', txt = 'Ayarlanmadı';
+  if (key) {
+    if (!key.startsWith('gsk_')) { dot = 'err'; txt = 'Geçersiz format (gsk_ ile başlamalı)'; }
+    else if (modelsStatus === 'loading') { dot = 'wait'; txt = 'Kontrol ediliyor...'; }
+    else if (modelsStatus === 'badkey') { dot = 'err'; txt = 'Anahtar reddedildi, kontrol et'; }
+    else if (modelsStatus === 'neterr') { dot = 'err'; txt = 'Bağlantı hatası, tekrar dene'; }
+    else if (state.settings.models.length) { dot = 'ok'; txt = 'Hazır · ' + state.settings.models.length + ' model'; }
+    else { dot = 'wait'; txt = 'Modeller yüklenmedi'; }
   }
+  $('apiStatus').innerHTML = `<div class="dot ${dot}"></div><span>${escapeHtml(txt)}</span>`;
 }
 
 function updateStats() {
-  document.getElementById('statMsgs').textContent = state.messages.length;
-  document.getElementById('statKB').textContent = state.kb.length;
-  document.getElementById('statChats').textContent = state.messages.filter(m => m.role === 'user').length;
+  $('statMsgs').textContent = state.messages.length;
+  $('statKB').textContent = state.kb.length;
+  $('statChats').textContent = state.messages.filter(m => m.role === 'user').length;
 }
 
-// Navigation
+// ---------- Navigation ----------
 document.querySelectorAll('.nav button').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
     btn.classList.add('active');
-    document.getElementById('page-' + btn.dataset.page).classList.add('active');
+    $('page-' + btn.dataset.page).classList.add('active');
   });
 });
 
-// Chat
-function renderMessages() {
-  const container = document.getElementById('chatMessages');
-  const welcome = document.getElementById('welcome');
-  const typing = document.getElementById('typing');
-  const msgs = state.messages;
-
-  const existing = container.querySelectorAll('.msg:not(.typing .msg)');
-  existing.forEach(el => el.remove());
-
-  if (msgs.length === 0) {
-    welcome.style.display = '';
-  } else {
-    welcome.style.display = 'none';
-    msgs.forEach(m => {
-      const div = document.createElement('div');
-      div.className = 'msg ' + m.role;
-      let badge = '';
-      if (m.role === 'assistant' && m.kbUsed) {
-        badge = '<div class="context-badge"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>Bilgi tabani kullanildi</div>';
-      }
-      div.innerHTML = `${badge}<div class="msg-bubble">${escapeHtml(m.content)}</div><div class="msg-time">${formatTime(m.ts)}</div>`;
-      container.insertBefore(div, typing);
-    });
-  }
-  container.scrollTop = container.scrollHeight;
+// ---------- Rendering helpers ----------
+function escapeHtml(t) {
+  return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-function escapeHtml(t) {
-  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function renderMarkdown(text) {
+  return text.split('```').map((part, i) => {
+    if (i % 2 === 1) {
+      const nl = part.indexOf('\n');
+      const code = nl >= 0 && /^[\w+#.-]*$/.test(part.slice(0, nl).trim()) ? part.slice(nl + 1) : part;
+      return '<pre><code>' + escapeHtml(code.replace(/\n$/, '')) + '</code></pre>';
+    }
+    return escapeHtml(part)
+      .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/^#{1,6} +(.+)$/gm, '<strong>$1</strong>')
+      .replace(/^[-*] +/gm, '• ');
+  }).join('');
+}
+
+function stripThinking(text) {
+  return text.replace(/<think>[\s\S]*?(?:<\/think>|$)/g, '').replace(/^\s+/, '');
 }
 
 function formatTime(ts) {
-  if (!ts) return '';
-  const d = new Date(ts);
-  return d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  return ts ? new Date(ts).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : '';
 }
 
-function autoResize(el) {
-  el.style.height = 'auto';
-  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
-  document.getElementById('sendBtn').disabled = !el.value.trim();
+function createMsgEl(m) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + m.role + (m.error ? ' error' : '');
+  if (m.role === 'assistant' && m.kbUsed && !m.error) {
+    const badge = document.createElement('div');
+    badge.className = 'context-badge';
+    badge.textContent = '✓ Bilgi tabanı kullanıldı';
+    div.appendChild(badge);
+  }
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  if (m.role === 'assistant' && !m.error) bubble.innerHTML = renderMarkdown(m.content);
+  else bubble.textContent = m.content;
+  const time = document.createElement('div');
+  time.className = 'msg-time';
+  time.textContent = formatTime(m.ts);
+  div.append(bubble, time);
+  return { el: div, bubble };
 }
 
-function quickAsk(text) {
-  document.getElementById('chatInput').value = text;
-  autoResize(document.getElementById('chatInput'));
-  sendMessage();
+function renderMessages() {
+  const container = $('chatMessages');
+  const typing = $('typing');
+  container.querySelectorAll(':scope > .msg').forEach(el => el.remove());
+  $('welcome').style.display = state.messages.length ? 'none' : '';
+  state.messages.forEach(m => container.insertBefore(createMsgEl(m).el, typing));
+  scrollToBottom();
 }
 
-let abortCtrl = null;
+function scrollToBottom() {
+  const c = $('chatMessages');
+  c.scrollTop = c.scrollHeight;
+}
+
+// ---------- Chat ----------
+const input = $('chatInput');
+
+function updateSendBtn() {
+  const btn = $('sendBtn');
+  if (busy) {
+    btn.classList.add('stop'); btn.innerHTML = ICON_STOP; btn.disabled = false; btn.setAttribute('aria-label', 'Durdur');
+  } else {
+    btn.classList.remove('stop'); btn.innerHTML = ICON_SEND; btn.disabled = !input.value.trim(); btn.setAttribute('aria-label', 'Gönder');
+  }
+}
+
+input.addEventListener('input', () => {
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+  updateSendBtn();
+});
+input.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendMessage(); }
+});
+$('sendBtn').addEventListener('click', () => { if (busy) { if (abortCtrl) abortCtrl.abort(); } else sendMessage(); });
+document.querySelectorAll('[data-ask]').forEach(b => b.addEventListener('click', () => {
+  input.value = b.dataset.ask; sendMessage();
+}));
+
+function buildSystemPrompt(relevantKB) {
+  let sys = state.settings.sysPrompt || DEFAULT_SYS;
+  sys += '\n\nBugünün tarihi: ' + new Date().toLocaleDateString('tr-TR', { year: 'numeric', month: 'long', day: 'numeric' }) + '.';
+  if (relevantKB.length) {
+    sys += '\n\n--- KULLANICININ BİLGİ TABANI ---\nAşağıdaki bilgiler kullanıcının sana öğrettikleri. Soruyla ilgiliyse bunları önceliklendir:\n\n';
+    relevantKB.forEach((item, i) => { sys += `[${i + 1}] ${item.title} (${item.category})\n${item.content}\n\n`; });
+    sys += '---';
+  }
+  return sys;
+}
+
+function addError(text) {
+  state.messages.push({ role: 'assistant', content: 'Hata: ' + text, ts: Date.now(), error: true });
+}
+
+function friendlyError(status, body) {
+  let msg = body;
+  try { msg = JSON.parse(body).error.message || body; } catch (e) {}
+  if (status === 401) return 'API anahtarı geçersiz. Ayarlar sekmesinden kontrol et.';
+  if (status === 404) return 'Model bulunamadı. Ayarlar > Modelleri Güncelle ile başka model seç.';
+  if (status === 429) return 'Ücretsiz kullanım limitine ulaşıldı, biraz bekleyip tekrar dene. (' + msg + ')';
+  return `API hatası (${status}): ${msg}`;
+}
 
 async function sendMessage() {
-  const input = document.getElementById('chatInput');
   const text = input.value.trim();
-  if (!text) return;
-
-  if (!state.settings.apiKey) {
-    alert('Lutfen Ayarlar sekmesinden Groq API anahtarinizi girin.\nUcretsiz: console.groq.com');
-    return;
-  }
+  if (!text || busy) return;
+  if (!state.settings.apiKey) { alert('Önce Ayarlar sekmesinden Groq API anahtarını gir.'); return; }
+  if (!state.settings.model) { alert('Model seçilmedi. Ayarlar > Modelleri Güncelle.'); return; }
 
   input.value = '';
   input.style.height = 'auto';
-  document.getElementById('sendBtn').disabled = true;
-  document.getElementById('welcome').style.display = 'none';
+  busy = true;
+  updateSendBtn();
 
+  const history = state.messages.filter(m => !m.error && m.content.trim()).slice(-19);
   state.messages.push({ role: 'user', content: text, ts: Date.now() });
+  save();
   renderMessages();
 
-  const typing = document.getElementById('typing');
+  const typing = $('typing');
   typing.classList.add('show');
   scrollToBottom();
 
   const relevantKB = searchKB(text, 5);
-  let systemMsg = state.settings.sysPrompt || 'Sen yardimci, bilgili ve samimi bir AI asistanisin. Turkce ve Ingilizce konusabilirsin.';
+  const apiMessages = [{ role: 'system', content: buildSystemPrompt(relevantKB) }]
+    .concat(history.map(m => ({ role: m.role, content: m.content })))
+    .concat([{ role: 'user', content: text }]);
 
-  if (relevantKB.length > 0) {
-    systemMsg += '\n\n--- KULLANICININ BILGI TABANI ---\nAsagidaki bilgileri cevaplarinda kullan:\n\n';
-    relevantKB.forEach((item, i) => {
-      systemMsg += `[${i+1}] ${item.title} (${item.category})\n${item.content}\n\n`;
-    });
-    systemMsg += '---\nBu bilgileri dogal bir sekilde cevabina entegre et. Bilgi tabanindan geldigini belirtmene gerek yok.';
-  }
+  const assistantMsg = { role: 'assistant', content: '', ts: Date.now(), kbUsed: relevantKB.length > 0 };
+  let bubble = null;
+  let raw = '';
 
-  const apiMessages = [{ role: 'system', content: systemMsg }];
-  const recent = state.messages.slice(-20);
-  recent.forEach(m => {
-    apiMessages.push({ role: m.role, content: m.content });
-  });
+  const showText = () => {
+    const visible = stripThinking(raw);
+    if (!visible) return;
+    assistantMsg.content = visible;
+    if (!bubble) {
+      typing.classList.remove('show');
+      state.messages.push(assistantMsg);
+      const created = createMsgEl(assistantMsg);
+      $('chatMessages').insertBefore(created.el, typing);
+      bubble = created.bubble;
+    }
+    bubble.innerHTML = renderMarkdown(visible);
+    scrollToBottom();
+  };
 
   try {
     abortCtrl = new AbortController();
-    const res = await fetch(GROQ_URL, {
+    const res = await fetch(API_BASE + '/chat/completions', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + state.settings.apiKey
-      },
-      body: JSON.stringify({
-        model: state.settings.model,
-        messages: apiMessages,
-        stream: true,
-        temperature: 0.7,
-        max_tokens: 2048
-      }),
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + state.settings.apiKey },
+      body: JSON.stringify({ model: state.settings.model, messages: apiMessages, stream: true, temperature: 0.7, max_tokens: 4096 }),
       signal: abortCtrl.signal
     });
+    if (!res.ok) throw new Error(friendlyError(res.status, await res.text()));
 
-    if (!res.ok) {
-      const err = await res.text();
-      throw new Error(`API Hatasi (${res.status}): ${err}`);
-    }
-
-    let fullText = '';
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
-
-    typing.classList.remove('show');
-
-    const assistantMsg = { role: 'assistant', content: '', ts: Date.now(), kbUsed: relevantKB.length > 0 };
-    state.messages.push(assistantMsg);
-    renderMessages();
-
-    while (true) {
+    let finished = false;
+    while (!finished) {
       const { done, value } = await reader.read();
       if (done) break;
-
       buffer += decoder.decode(value, { stream: true });
       const lines = buffer.split('\n');
-      buffer = lines.pop() || '';
-
+      buffer = lines.pop();
       for (const line of lines) {
-        if (!line.startsWith('data: ')) continue;
-        const data = line.slice(6).trim();
-        if (data === '[DONE]') break;
-        try {
-          const json = JSON.parse(data);
-          const delta = json.choices?.[0]?.delta?.content;
-          if (delta) {
-            fullText += delta;
-            assistantMsg.content = fullText;
-            const bubbles = document.querySelectorAll('.msg.assistant .msg-bubble');
-            const lastBubble = bubbles[bubbles.length - 1];
-            if (lastBubble) lastBubble.textContent = fullText;
-            scrollToBottom();
-          }
-        } catch(e) {}
+        const t = line.trim();
+        if (!t.startsWith('data:')) continue;
+        const data = t.slice(5).trim();
+        if (data === '[DONE]') { finished = true; break; }
+        let json;
+        try { json = JSON.parse(data); } catch (e) { continue; }
+        if (json.error) throw new Error(json.error.message || 'Akış hatası');
+        const delta = json.choices && json.choices[0] && json.choices[0].delta && json.choices[0].delta.content;
+        if (delta) { raw += delta; showText(); }
       }
     }
-
-    assistantMsg.content = fullText;
-    save();
-    updateStats();
-
-  } catch(e) {
+    if (!bubble) addError('Model boş cevap döndü. Başka bir model dene.');
+  } catch (e) {
+    if (e.name !== 'AbortError') addError(e.message || 'Bağlantı hatası');
+  } finally {
     typing.classList.remove('show');
-    if (e.name !== 'AbortError') {
-      state.messages.push({
-        role: 'assistant',
-        content: 'Hata: ' + e.message,
-        ts: Date.now()
-      });
-      renderMessages();
-      save();
-    }
+    abortCtrl = null;
+    busy = false;
+    save();
+    renderMessages();
+    updateStats();
+    updateSendBtn();
   }
-  abortCtrl = null;
 }
 
-function scrollToBottom() {
-  const c = document.getElementById('chatMessages');
-  c.scrollTop = c.scrollHeight;
-}
-
-// TF-IDF-like search
-function searchKB(query, topN) {
-  if (state.kb.length === 0) return [];
-  const qTerms = tokenize(query);
-  if (qTerms.length === 0) return [];
-
-  const scores = state.kb.map(item => {
-    const docTerms = tokenize(item.title + ' ' + item.category + ' ' + item.content);
-    let score = 0;
-    for (const qt of qTerms) {
-      const tf = docTerms.filter(t => t === qt).length / (docTerms.length || 1);
-      const df = state.kb.filter(k => tokenize(k.title+' '+k.category+' '+k.content).includes(qt)).length;
-      const idf = Math.log((state.kb.length + 1) / (df + 1)) + 1;
-      score += tf * idf;
-    }
-    // bonus for title match
-    const titleTerms = tokenize(item.title);
-    for (const qt of qTerms) {
-      if (titleTerms.includes(qt)) score += 0.5;
-    }
-    return { item, score };
-  });
-
-  return scores
-    .filter(s => s.score > 0.01)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, topN)
-    .map(s => s.item);
-}
-
+// ---------- Knowledge base search ----------
 function tokenize(text) {
-  return text.toLowerCase()
-    .replace(/[^\w\sğüşıöçĞÜŞİÖÇ]/g, ' ')
+  return String(text).toLocaleLowerCase('tr-TR')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .split(/\s+/)
     .filter(w => w.length > 1);
 }
 
-// Knowledge Base
-function renderKB() {
-  const list = document.getElementById('kbList');
-  const search = document.getElementById('kbSearch').value.toLowerCase();
-  const filtered = state.kb.filter(item => {
-    if (!search) return true;
-    return (item.title + ' ' + item.category + ' ' + item.content).toLowerCase().includes(search);
-  });
+function searchKB(query, topN) {
+  if (!state.kb.length) return [];
+  const qTerms = [...new Set(tokenize(query))];
+  if (!qTerms.length) return [];
+  const docs = state.kb.map(item => ({ item, terms: tokenize(item.title + ' ' + item.category + ' ' + item.content), title: tokenize(item.title) }));
+  // Prefix match so Turkish suffixes still hit: "ankarada" ~ "ankara"
+  const match = (t, q) => t === q || (q.length >= 4 && t.length >= 4 && (t.startsWith(q) || q.startsWith(t)));
+  const N = docs.length;
+  const df = {};
+  qTerms.forEach(q => { df[q] = docs.filter(d => d.terms.some(t => match(t, q))).length; });
+  return docs.map(d => {
+    let score = 0;
+    qTerms.forEach(q => {
+      const hits = d.terms.filter(t => match(t, q)).length;
+      if (!hits) return;
+      const idf = Math.log((N + 1) / (df[q] + 1)) + 1;
+      score += (hits / Math.sqrt(d.terms.length)) * idf;
+      if (d.title.some(t => match(t, q))) score += 0.5;
+    });
+    return { item: d.item, score };
+  }).filter(s => s.score > 0.05).sort((a, b) => b.score - a.score).slice(0, topN).map(s => s.item);
+}
 
-  if (filtered.length === 0) {
-    list.innerHTML = `<div class="kb-empty"><h3>${state.kb.length === 0 ? 'Bilgi Tabani Bos' : 'Sonuc Bulunamadi'}</h3><p>${state.kb.length === 0 ? 'Bilgi ekleyerek AI asistanini egit' : 'Farkli anahtar kelimeler deneyin'}</p></div>`;
+// ---------- Knowledge base UI ----------
+$('kbSearch').addEventListener('input', renderKB);
+$('addKbBtn').addEventListener('click', () => openKBModal(null));
+$('kbCloseBtn').addEventListener('click', closeKBModal);
+$('kbSaveBtn').addEventListener('click', saveKBEntry);
+$('kbModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeKBModal(); });
+$('kbList').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-id]');
+  if (!btn) return;
+  if (btn.dataset.action === 'edit') openKBModal(btn.dataset.id);
+  else if (btn.dataset.action === 'delete') deleteKB(btn.dataset.id);
+});
+
+function renderKB() {
+  const list = $('kbList');
+  const q = $('kbSearch').value.toLocaleLowerCase('tr-TR');
+  const filtered = state.kb.filter(item => !q || (item.title + ' ' + item.category + ' ' + item.content).toLocaleLowerCase('tr-TR').includes(q));
+  if (!filtered.length) {
+    const empty = !state.kb.length;
+    list.innerHTML = `<div class="kb-empty"><h3>${empty ? 'Bilgi Tabanı Boş' : 'Sonuç Bulunamadı'}</h3><p>${empty ? 'Sağ alttaki + ile bilgi ekleyerek asistanını eğit' : 'Farklı anahtar kelimeler dene'}</p></div>`;
     return;
   }
-
-  list.innerHTML = filtered.map(item => `
+  list.innerHTML = filtered.slice().reverse().map(item => `
     <div class="kb-item">
       <div class="kb-item-title">${escapeHtml(item.title)}</div>
       <div class="kb-item-cat">${escapeHtml(item.category || 'Genel')}</div>
       <div class="kb-item-text">${escapeHtml(item.content)}</div>
       <div class="kb-item-actions">
-        <button class="edit-btn" onclick="editKB('${item.id}')">Duzenle</button>
-        <button class="del-btn" onclick="deleteKB('${item.id}')">Sil</button>
+        <button class="edit-btn" data-action="edit" data-id="${escapeHtml(item.id)}">Düzenle</button>
+        <button class="del-btn" data-action="delete" data-id="${escapeHtml(item.id)}">Sil</button>
       </div>
-    </div>
-  `).join('');
+    </div>`).join('');
 }
 
 function openKBModal(editId) {
-  state.editingKBId = editId || null;
-  const modal = document.getElementById('kbModal');
-  const title = document.getElementById('kbModalTitle');
-
-  if (editId) {
-    const item = state.kb.find(k => k.id === editId);
-    if (!item) return;
-    title.textContent = 'Bilgi Duzenle';
-    document.getElementById('kbTitle').value = item.title;
-    document.getElementById('kbCat').value = item.category;
-    document.getElementById('kbContent').value = item.content;
-  } else {
-    title.textContent = 'Bilgi Ekle';
-    document.getElementById('kbTitle').value = '';
-    document.getElementById('kbCat').value = '';
-    document.getElementById('kbContent').value = '';
-  }
-  modal.classList.add('show');
+  editingKBId = editId;
+  const item = editId ? state.kb.find(k => k.id === editId) : null;
+  if (editId && !item) return;
+  $('kbModalTitle').textContent = item ? 'Bilgiyi Düzenle' : 'Bilgi Ekle';
+  $('kbTitle').value = item ? item.title : '';
+  $('kbCat').value = item ? item.category : '';
+  $('kbContent').value = item ? item.content : '';
+  $('kbModal').classList.add('show');
 }
 
 function closeKBModal() {
-  document.getElementById('kbModal').classList.remove('show');
-  state.editingKBId = null;
+  $('kbModal').classList.remove('show');
+  editingKBId = null;
 }
 
-function editKB(id) { openKBModal(id); }
-
 function deleteKB(id) {
-  if (!confirm('Bu bilgiyi silmek istediginize emin misiniz?')) return;
+  if (!confirm('Bu bilgiyi silmek istediğine emin misin?')) return;
   state.kb = state.kb.filter(k => k.id !== id);
   save(); renderKB(); updateStats();
 }
 
+function newId() {
+  return 'kb_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+}
+
 function saveKBEntry() {
-  const title = document.getElementById('kbTitle').value.trim();
-  const cat = document.getElementById('kbCat').value.trim();
-  const content = document.getElementById('kbContent').value.trim();
-
-  if (!title || !content) {
-    alert('Baslik ve icerik zorunludur');
-    return;
-  }
-
-  if (state.editingKBId) {
-    const item = state.kb.find(k => k.id === state.editingKBId);
-    if (item) {
-      item.title = title;
-      item.category = cat || 'Genel';
-      item.content = content;
-      item.updatedAt = Date.now();
-    }
-  } else {
-    state.kb.push({
-      id: 'kb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
-      title,
-      category: cat || 'Genel',
-      content,
-      createdAt: Date.now(),
-      updatedAt: Date.now()
-    });
-  }
-
+  const title = $('kbTitle').value.trim();
+  const category = $('kbCat').value.trim() || 'Genel';
+  const content = $('kbContent').value.trim();
+  if (!title || !content) { alert('Başlık ve içerik zorunlu.'); return; }
+  const item = editingKBId && state.kb.find(k => k.id === editingKBId);
+  if (item) Object.assign(item, { title, category, content, updatedAt: Date.now() });
+  else state.kb.push({ id: newId(), title, category, content, createdAt: Date.now(), updatedAt: Date.now() });
   save(); renderKB(); updateStats(); closeKBModal();
 }
 
-// Data management
-function exportData() {
-  const blob = new Blob([JSON.stringify({ kb: state.kb, settings: state.settings }, null, 2)], { type: 'application/json' });
+// ---------- Data ----------
+$('exportBtn').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({ kb: state.kb }, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'nova-ai-backup-' + new Date().toISOString().slice(0,10) + '.json';
-  a.click();
-  URL.revokeObjectURL(a.href);
-}
-
-function importData() {
-  document.getElementById('importFile').click();
-}
-
-function handleImport(event) {
-  const file = event.target.files[0];
+  a.download = 'nova-ai-bilgi-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$('importBtn').addEventListener('click', () => $('importFile').click());
+$('importFile').addEventListener('change', e => {
+  const file = e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = function(e) {
+  reader.onload = ev => {
     try {
-      const data = JSON.parse(e.target.result);
-      if (data.kb) {
-        state.kb = [...state.kb, ...data.kb];
-        save(); renderKB(); updateStats();
-        alert(data.kb.length + ' bilgi ice aktarildi');
-      }
-    } catch(err) {
-      alert('Gecersiz dosya formati');
-    }
+      const data = JSON.parse(ev.target.result);
+      const items = (Array.isArray(data) ? data : data.kb || [])
+        .filter(k => k && typeof k.title === 'string' && typeof k.content === 'string')
+        .map(k => ({ id: newId(), title: k.title, category: typeof k.category === 'string' ? k.category : 'Genel', content: k.content, createdAt: Date.now(), updatedAt: Date.now() }));
+      if (!items.length) { alert('Dosyada geçerli bilgi bulunamadı.'); return; }
+      state.kb = state.kb.concat(items);
+      save(); renderKB(); updateStats();
+      alert(items.length + ' bilgi içe aktarıldı.');
+    } catch (err) { alert('Geçersiz dosya formatı.'); }
   };
   reader.readAsText(file);
-  event.target.value = '';
-}
-
-function clearChat() {
-  if (!confirm('Tum sohbet gecmisi silinecek. Emin misiniz?')) return;
-  state.messages = [];
-  save(); renderMessages(); updateStats();
-}
-
-function clearAllData() {
-  if (!confirm('TUM veriler silinecek (sohbet, bilgi tabani, ayarlar). Bu islem geri alinamaz!')) return;
-  localStorage.removeItem('nova-ai-state');
-  state = { messages: [], kb: [], settings: { apiKey: '', model: 'llama-3.3-70b-versatile', sysPrompt: '' }, editingKBId: null };
-  document.getElementById('apiKey').value = '';
-  document.getElementById('sysPrompt').value = '';
-  updateApiStatus(); renderMessages(); renderKB(); updateStats();
-}
-
-// Enter key to send
-document.getElementById('chatInput').addEventListener('keydown', function(e) {
-  if (e.key === 'Enter' && !e.shiftKey) {
-    e.preventDefault();
-    if (this.value.trim()) sendMessage();
-  }
+  e.target.value = '';
 });
 
-// Close modal on overlay click
-document.getElementById('kbModal').addEventListener('click', function(e) {
-  if (e.target === this) closeKBModal();
+$('clearChatBtn').addEventListener('click', () => {
+  if (!confirm('Tüm sohbet geçmişi silinecek. Emin misin?')) return;
+  if (abortCtrl) abortCtrl.abort();
+  state.messages = [];
+  save(); renderMessages(); updateStats();
+});
+
+$('clearAllBtn').addEventListener('click', () => {
+  if (!confirm('TÜM veriler silinecek (sohbet, bilgi tabanı, API anahtarı). Geri alınamaz!')) return;
+  if (abortCtrl) abortCtrl.abort();
+  localStorage.removeItem(STORE_KEY);
+  state = defaultState();
+  modelsStatus = '';
+  $('apiKey').value = '';
+  $('sysPrompt').value = '';
+  populateModelSelect(); updateApiStatus(); renderMessages(); renderKB(); updateStats();
 });
 
 load();
