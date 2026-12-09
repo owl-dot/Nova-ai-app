@@ -189,12 +189,8 @@ textarea{resize:none}
       </div>
       <div class="setting-card">
         <label>Model</label>
-        <select id="modelSelect" onchange="saveSettings()">
-          <option value="llama-3.3-70b-versatile">Llama 3.3 70B (Onerilen)</option>
-          <option value="llama-3.1-8b-instant">Llama 3.1 8B (Hizli)</option>
-          <option value="mixtral-8x7b-32768">Mixtral 8x7B</option>
-          <option value="gemma2-9b-it">Gemma 2 9B</option>
-        </select>
+        <select id="modelSelect" onchange="saveSettings()"></select>
+        <button class="action-btn" style="margin-top:8px;padding:8px;font-size:13px;background:var(--surface3)" onclick="fetchModels()">Modelleri Guncelle</button>
       </div>
     </div>
 
@@ -246,10 +242,17 @@ textarea{resize:none}
 <script>
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 
+const FALLBACK_MODELS = [
+  { id: 'llama3-70b-8192', name: 'Llama 3 70B' },
+  { id: 'llama3-8b-8192', name: 'Llama 3 8B (Hizli)' },
+  { id: 'mixtral-8x7b-32768', name: 'Mixtral 8x7B' },
+  { id: 'gemma2-9b-it', name: 'Gemma 2 9B' }
+];
+
 let state = {
   messages: [],
   kb: [],
-  settings: { apiKey: '', model: 'llama-3.3-70b-versatile', sysPrompt: '' },
+  settings: { apiKey: '', model: '', sysPrompt: '', models: [] },
   editingKBId: null
 };
 
@@ -259,8 +262,8 @@ function load() {
     if (s) { const d = JSON.parse(s); Object.assign(state, d); }
   } catch(e) {}
   document.getElementById('apiKey').value = state.settings.apiKey;
-  document.getElementById('modelSelect').value = state.settings.model;
   document.getElementById('sysPrompt').value = state.settings.sysPrompt;
+  populateModelSelect();
   updateApiStatus();
   renderMessages();
   renderKB();
@@ -279,6 +282,42 @@ function saveSettings() {
   save();
 }
 
+function populateModelSelect() {
+  const sel = document.getElementById('modelSelect');
+  const models = state.settings.models.length > 0 ? state.settings.models : FALLBACK_MODELS;
+  sel.innerHTML = models.map(m =>
+    `<option value="${m.id}"${m.id === state.settings.model ? ' selected' : ''}>${m.name || m.id}</option>`
+  ).join('');
+  if (!state.settings.model && models.length > 0) {
+    state.settings.model = models[0].id;
+    save();
+  }
+}
+
+async function fetchModels() {
+  if (!state.settings.apiKey) { alert('Once API anahtarini girin'); return; }
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/models', {
+      headers: { 'Authorization': 'Bearer ' + state.settings.apiKey }
+    });
+    if (!res.ok) throw new Error('API hatasi: ' + res.status);
+    const data = await res.json();
+    const chatModels = data.data
+      .filter(m => m.id && !m.id.includes('whisper') && !m.id.includes('tts') && !m.id.includes('guard'))
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map(m => ({ id: m.id, name: m.id }));
+    if (chatModels.length > 0) {
+      state.settings.models = chatModels;
+      if (!chatModels.find(m => m.id === state.settings.model)) {
+        state.settings.model = chatModels[0].id;
+      }
+      save(); populateModelSelect();
+      updateApiStatus();
+      alert(chatModels.length + ' model yuklendi!');
+    }
+  } catch(e) { alert('Model listesi alinamadi: ' + e.message); }
+}
+
 function updateApiStatus() {
   const el = document.getElementById('apiStatus');
   const key = state.settings.apiKey;
@@ -286,6 +325,7 @@ function updateApiStatus() {
     el.innerHTML = '<div class="dot none"></div><span>Ayarlanmadi</span>';
   } else if (key.startsWith('gsk_')) {
     el.innerHTML = '<div class="dot ok"></div><span>Hazir</span>';
+    if (state.settings.models.length === 0) fetchModels();
   } else {
     el.innerHTML = '<div class="dot err"></div><span>Gecersiz format (gsk_ ile baslamali)</span>';
   }
