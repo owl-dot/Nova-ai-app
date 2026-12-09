@@ -63,6 +63,13 @@ textarea{resize:none}
 .send-btn:disabled{opacity:.4}
 .send-btn svg{width:20px;height:20px;fill:white}
 .send-btn.stop{background:var(--danger)}
+.web-btn{width:42px;height:42px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;align-self:flex-end;font-size:19px;filter:grayscale(1);opacity:.55;transition:all .2s}
+.web-btn.on{background:rgba(81,207,102,.15);border-color:var(--success);filter:none;opacity:1}
+.web-btn:disabled{opacity:.25}
+.typing-status{display:inline-block;margin-left:10px;font-size:13px;color:var(--text2);vertical-align:middle}
+.sources{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px}
+.sources a{font-size:12px;color:var(--accent2);background:rgba(108,92,231,.12);padding:3px 8px;border-radius:10px;text-decoration:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.web-hint{font-size:12px;color:var(--text2);text-align:center;padding:6px 16px 0;background:var(--surface)}
 
 .kb-header{padding:16px;display:flex;gap:8px;flex-shrink:0}
 .kb-list{flex:1;overflow-y:auto;padding:0 16px 96px;-webkit-overflow-scrolling:touch}
@@ -141,10 +148,12 @@ textarea{resize:none}
         </div>
       </div>
       <div class="typing" id="typing">
-        <div class="typing-bubble"><div class="dot-pulse"><span></span><span></span><span></span></div></div>
+        <div class="typing-bubble"><div class="dot-pulse"><span></span><span></span><span></span></div></div><span class="typing-status" id="typingStatus"></span>
       </div>
     </div>
+    <div class="web-hint" id="webHint"></div>
     <div class="chat-input-area">
+      <button class="web-btn" id="webBtn" aria-label="İnternet araması">🌐</button>
       <textarea id="chatInput" rows="1" placeholder="Mesajını yaz..."></textarea>
       <button class="send-btn" id="sendBtn" disabled aria-label="Gönder"></button>
     </div>
@@ -230,13 +239,15 @@ const STORE_KEY = 'nova-ai-state';
 const DEFAULT_SYS = 'Sen yardımcı, bilgili ve samimi bir AI asistanısın. Kullanıcı hangi dilde yazarsa o dilde cevap ver.';
 const NON_CHAT = /whisper|tts|orpheus|guard|playai|distil|prompt-guard/i;
 const PREFERRED = [/qwen3/i, /gpt-oss-120b/i, /llama.*70b/i, /gpt-oss/i, /llama/i];
+// Groq's built-in browser_search tool only runs on the GPT-OSS models
+const WEB_MODELS = [/^openai\/gpt-oss-120b$/, /^openai\/gpt-oss-20b$/];
 const ICON_SEND = '<svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>';
 const ICON_STOP = '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
 
 const $ = id => document.getElementById(id);
 
 function defaultState() {
-  return { messages: [], kb: [], settings: { apiKey: '', model: '', sysPrompt: '', models: [] } };
+  return { messages: [], kb: [], settings: { apiKey: '', model: '', sysPrompt: '', models: [], webSearch: true } };
 }
 
 let state = defaultState();
@@ -266,6 +277,7 @@ function load() {
   renderKB();
   updateStats();
   updateSendBtn();
+  updateWebBtn();
   if (state.settings.apiKey && state.settings.models.length === 0) fetchModels(true);
 }
 
@@ -329,7 +341,7 @@ async function fetchModels(silent) {
       .sort((a, b) => a.id.localeCompare(b.id));
     state.settings.models = models;
     modelsStatus = models.length ? 'ok' : 'none';
-    save(); populateModelSelect(); updateApiStatus();
+    save(); populateModelSelect(); updateApiStatus(); updateWebBtn();
     if (!silent) alert(models.length + ' model yüklendi.');
   } catch (e) {
     modelsStatus = 'neterr'; updateApiStatus();
@@ -399,20 +411,36 @@ function formatTime(ts) {
 function createMsgEl(m) {
   const div = document.createElement('div');
   div.className = 'msg ' + m.role + (m.error ? ' error' : '');
-  if (m.role === 'assistant' && m.kbUsed && !m.error) {
+  const badges = [];
+  if (m.role === 'assistant' && !m.error && m.kbUsed) badges.push('✓ Bilgi tabanı kullanıldı');
+  if (m.role === 'assistant' && !m.error && m.searched) badges.push('🌐 İnternette arandı');
+  badges.forEach(text => {
     const badge = document.createElement('div');
     badge.className = 'context-badge';
-    badge.textContent = '✓ Bilgi tabanı kullanıldı';
+    badge.style.marginRight = '4px';
+    badge.textContent = text;
     div.appendChild(badge);
-  }
+  });
   const bubble = document.createElement('div');
   bubble.className = 'msg-bubble';
   if (m.role === 'assistant' && !m.error) bubble.innerHTML = renderMarkdown(m.content);
   else bubble.textContent = m.content;
+  div.appendChild(bubble);
+  if (Array.isArray(m.sources) && m.sources.length) {
+    const src = document.createElement('div');
+    src.className = 'sources';
+    m.sources.forEach(url => {
+      const a = document.createElement('a');
+      a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      try { a.textContent = new URL(url).hostname.replace(/^www\./, ''); } catch (e) { a.textContent = url; }
+      src.appendChild(a);
+    });
+    div.appendChild(src);
+  }
   const time = document.createElement('div');
   time.className = 'msg-time';
   time.textContent = formatTime(m.ts);
-  div.append(bubble, time);
+  div.appendChild(time);
   return { el: div, bubble };
 }
 
@@ -442,6 +470,39 @@ function updateSendBtn() {
   }
 }
 
+function webModel() {
+  for (const re of WEB_MODELS) {
+    const m = state.settings.models.find(x => re.test(x.id));
+    if (m) return m.id;
+  }
+  return '';
+}
+
+function useWeb() {
+  return state.settings.webSearch && !!webModel();
+}
+
+function updateWebBtn() {
+  const btn = $('webBtn');
+  const wm = webModel();
+  const on = useWeb();
+  btn.classList.toggle('on', on);
+  btn.disabled = busy || !wm;
+  let hint = '';
+  if (!state.settings.models.length) hint = '';
+  else if (!wm) hint = 'İnternet araması için hesabında gpt-oss modeli bulunamadı';
+  else if (on) hint = '🌐 İnternet açık · ' + wm.replace('openai/', '');
+  else hint = 'İnternet kapalı · ' + state.settings.model;
+  $('webHint').textContent = hint;
+  $('webHint').style.display = hint ? '' : 'none';
+}
+
+$('webBtn').addEventListener('click', () => {
+  state.settings.webSearch = !state.settings.webSearch;
+  save(); updateWebBtn();
+});
+$('modelSelect').addEventListener('change', updateWebBtn);
+
 input.addEventListener('input', () => {
   input.style.height = 'auto';
   input.style.height = Math.min(input.scrollHeight, 120) + 'px';
@@ -455,9 +516,10 @@ document.querySelectorAll('[data-ask]').forEach(b => b.addEventListener('click',
   input.value = b.dataset.ask; sendMessage();
 }));
 
-function buildSystemPrompt(relevantKB) {
+function buildSystemPrompt(relevantKB, web) {
   let sys = state.settings.sysPrompt || DEFAULT_SYS;
   sys += '\n\nBugünün tarihi: ' + new Date().toLocaleDateString('tr-TR', { year: 'numeric', month: 'long', day: 'numeric' }) + '.';
+  if (web) sys += '\nİnternete erişimin var. Güncel bilgi, haber, fiyat, hava durumu veya emin olmadığın bir konu sorulursa browser_search aracıyla ara. Basit sohbette arama yapma.';
   if (relevantKB.length) {
     sys += '\n\n--- KULLANICININ BİLGİ TABANI ---\nAşağıdaki bilgiler kullanıcının sana öğrettikleri. Soruyla ilgiliyse bunları önceliklendir:\n\n';
     relevantKB.forEach((item, i) => { sys += `[${i + 1}] ${item.title} (${item.category})\n${item.content}\n\n`; });
@@ -475,6 +537,7 @@ function friendlyError(status, body) {
   try { msg = JSON.parse(body).error.message || body; } catch (e) {}
   if (status === 401) return 'API anahtarı geçersiz. Ayarlar sekmesinden kontrol et.';
   if (status === 404) return 'Model bulunamadı. Ayarlar > Modelleri Güncelle ile başka model seç.';
+  if (status === 400 && /tool|browser_search/i.test(msg)) return 'Bu model internet aramasını desteklemiyor: ' + msg + ' (🌐 düğmesini kapatıp tekrar dene)';
   if (status === 429) return 'Ücretsiz kullanım limitine ulaşıldı, biraz bekleyip tekrar dene. (' + msg + ')';
   return `API hatası (${status}): ${msg}`;
 }
@@ -489,18 +552,21 @@ async function sendMessage() {
   input.style.height = 'auto';
   busy = true;
   updateSendBtn();
+  updateWebBtn();
 
   const history = state.messages.filter(m => !m.error && m.content.trim()).slice(-19);
   state.messages.push({ role: 'user', content: text, ts: Date.now() });
   save();
   renderMessages();
 
+  const web = useWeb();
   const typing = $('typing');
+  $('typingStatus').textContent = web ? 'Düşünüyor, gerekirse internette arıyor...' : '';
   typing.classList.add('show');
   scrollToBottom();
 
   const relevantKB = searchKB(text, 5);
-  const apiMessages = [{ role: 'system', content: buildSystemPrompt(relevantKB) }]
+  const apiMessages = [{ role: 'system', content: buildSystemPrompt(relevantKB, web) }]
     .concat(history.map(m => ({ role: m.role, content: m.content })))
     .concat([{ role: 'user', content: text }]);
 
@@ -525,6 +591,10 @@ async function sendMessage() {
 
   try {
     abortCtrl = new AbortController();
+    if (web) {
+      await sendWeb(apiMessages, assistantMsg, abortCtrl.signal);
+      return;
+    }
     const res = await fetch(API_BASE + '/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + state.settings.apiKey },
@@ -566,7 +636,48 @@ async function sendMessage() {
     renderMessages();
     updateStats();
     updateSendBtn();
+    updateWebBtn();
   }
+}
+
+// gpt-oss browser citations look like 【3†L10-L20】; they mean nothing to the reader
+function cleanWebText(text) {
+  return stripThinking(text).replace(/【[^】]*】/g, '').replace(/[ \t]+([.,;:!?])/g, '$1').trim();
+}
+
+function extractSources(executedTools) {
+  if (!Array.isArray(executedTools) || !executedTools.length) return [];
+  const urls = JSON.stringify(executedTools).match(/https?:\/\/[^\s"'\\<>)\]]+/g) || [];
+  return [...new Set(urls.map(u => u.replace(/[.,;]+$/, '')))].slice(0, 5);
+}
+
+async function sendWeb(apiMessages, assistantMsg, signal) {
+  const model = webModel();
+  const res = await fetch(API_BASE + '/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + state.settings.apiKey },
+    body: JSON.stringify({
+      model, messages: apiMessages,
+      tools: [{ type: 'browser_search' }], tool_choice: 'auto',
+      temperature: 0.7, max_tokens: 8192
+    }),
+    signal
+  });
+  if (!res.ok) throw new Error(friendlyError(res.status, await res.text()));
+  const data = await res.json();
+  const msg = (data.choices && data.choices[0] && data.choices[0].message) || {};
+  const text = cleanWebText(msg.content || '');
+  if (!text) {
+    addError('İnternet araması cevap üretemedi. Tekrar dene ya da 🌐 düğmesini kapatıp sor.');
+    return;
+  }
+  const tools = msg.executed_tools;
+  Object.assign(assistantMsg, {
+    content: text,
+    searched: Array.isArray(tools) && tools.length > 0,
+    sources: extractSources(tools)
+  });
+  state.messages.push(assistantMsg);
 }
 
 // ---------- Knowledge base search ----------
@@ -716,7 +827,7 @@ $('clearAllBtn').addEventListener('click', () => {
   modelsStatus = '';
   $('apiKey').value = '';
   $('sysPrompt').value = '';
-  populateModelSelect(); updateApiStatus(); renderMessages(); renderKB(); updateStats();
+  populateModelSelect(); updateApiStatus(); renderMessages(); renderKB(); updateStats(); updateWebBtn();
 });
 
 load();
