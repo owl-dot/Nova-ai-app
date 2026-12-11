@@ -69,6 +69,12 @@ textarea{resize:none}
 .typing-status{display:inline-block;margin-left:10px;font-size:13px;color:var(--text2);vertical-align:middle}
 .sources{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px}
 .sources a{font-size:12px;color:var(--accent2);background:rgba(108,92,231,.12);padding:3px 8px;border-radius:10px;text-decoration:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.segmented{display:flex;gap:8px;margin-bottom:10px}
+.segmented button{flex:1;padding:12px 6px;border-radius:var(--radius);background:var(--surface2);border:1px solid var(--border);font-size:15px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px}
+.segmented button small{font-size:11px;font-weight:400;color:var(--text2)}
+.segmented button.active{border-color:var(--accent);background:rgba(108,92,231,.18)}
+.progress{height:6px;background:var(--surface);border-radius:3px;margin-top:10px;overflow:hidden}
+.progress div{height:100%;width:0;background:var(--accent);transition:width .3s}
 .web-hint{font-size:12px;color:var(--text2);text-align:center;padding:6px 16px 0;background:var(--surface)}
 
 .kb-header{padding:16px;display:flex;gap:8px;flex-shrink:0}
@@ -141,7 +147,7 @@ textarea{resize:none}
     <div class="chat-messages" id="chatMessages">
       <div class="welcome" id="welcome">
         <h2>Nova AI</h2>
-        <p>Groq ile çalışır. Bilgi tabanını besle, sorularını sor.</p>
+        <p>Telefonunda, sadece senin kurallarınla çalışır. Bilgi tabanını besle, sorularını sor.</p>
         <div class="suggestions">
           <button data-ask="Merhaba, neler yapabilirsin?">Merhaba, neler yapabilirsin?</button>
           <button data-ask="Bilgi tabanıma nasıl bilgi eklerim?">Bilgi tabanıma nasıl bilgi eklerim?</button>
@@ -175,7 +181,26 @@ textarea{resize:none}
     </div>
 
     <div class="settings-section">
-      <h3>Groq API</h3>
+      <h3>Yapay Zeka Kaynağı</h3>
+      <div class="segmented" id="engineSeg">
+        <button data-engine="local">📱 Telefonda<small>Bağımsız · hesapsız · limitsiz</small></button>
+        <button data-engine="groq">☁️ Groq<small>Daha güçlü · internet araması</small></button>
+      </div>
+      <div class="setting-card" id="localCard">
+        <label for="localModelSelect">Telefondaki model</label>
+        <select id="localModelSelect"></select>
+        <div class="progress" id="localProgress" style="display:none"><div></div></div>
+        <p class="hint" id="localStatus"></p>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="action-btn primary" style="flex:2;padding:10px;font-size:14px" id="localLoadBtn">İndir</button>
+          <button class="action-btn secondary" style="flex:1;padding:10px;font-size:14px" id="localDeleteBtn">Sil</button>
+        </div>
+        <p class="hint">Model bir kez indirilir, telefonunda saklanır. Sonra internetsiz çalışır, sohbetlerin telefonundan çıkmaz. Hesap, anahtar ya da limit yok. İndirme sırasında uygulamayı açık tut.</p>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <h3>Groq API (isteğe bağlı)</h3>
       <div class="setting-card">
         <label for="apiKey">API Anahtarı</label>
         <input type="password" id="apiKey" placeholder="gsk_..." autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -241,19 +266,29 @@ const NON_CHAT = /whisper|tts|orpheus|guard|playai|distil|prompt-guard/i;
 const PREFERRED = [/qwen3/i, /gpt-oss-120b/i, /llama.*70b/i, /gpt-oss/i, /llama/i];
 // Groq's built-in browser_search tool only runs on the GPT-OSS models
 const WEB_MODELS = [/^openai\/gpt-oss-120b$/, /^openai\/gpt-oss-20b$/];
+// Pinned: model ids below are checked against this release's prebuilt list
+const WEBLLM_URL = 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm';
+const LOCAL_MODELS = [
+  { key: 'qwen25-15', label: 'Qwen 2.5 · 1.5B (önerilen)', size: '~1.6 GB', f16: 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC', f32: 'Qwen2.5-1.5B-Instruct-q4f32_1-MLC' },
+  { key: 'qwen35-2', label: 'Qwen 3.5 · 2B (daha akıllı, ağır)', size: '~2.2 GB', f16: 'Qwen3.5-2B-q4f16_1-MLC', f32: 'Qwen3.5-2B-q4f32_1-MLC' },
+  { key: 'qwen35-08', label: 'Qwen 3.5 · 0.8B (hafif)', size: '~1.6 GB', f16: 'Qwen3.5-0.8B-q4f16_1-MLC', f32: 'Qwen3.5-0.8B-q4f32_1-MLC' },
+  { key: 'llama32-1', label: 'Llama 3.2 · 1B (en hızlı)', size: '~0.9 GB', f16: 'Llama-3.2-1B-Instruct-q4f16_1-MLC', f32: 'Llama-3.2-1B-Instruct-q4f32_1-MLC' },
+  { key: 'gemma3-1', label: 'Gemma 3 · 1B (hafif)', size: '~0.7 GB', f16: 'gemma3-1b-it-q4f16_1-MLC', f32: null }
+];
 const ICON_SEND = '<svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>';
 const ICON_STOP = '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
 
 const $ = id => document.getElementById(id);
 
 function defaultState() {
-  return { messages: [], kb: [], settings: { apiKey: '', model: '', sysPrompt: '', models: [], webSearch: true } };
+  return { messages: [], kb: [], settings: { apiKey: '', model: '', sysPrompt: '', models: [], webSearch: true, engine: 'local', localModel: LOCAL_MODELS[0].key, localDownloaded: [] } };
 }
 
 let state = defaultState();
 let editingKBId = null;
 let abortCtrl = null;
 let busy = false;
+let stopRequested = false;
 
 function load() {
   try {
@@ -263,6 +298,8 @@ function load() {
       state.kb = Array.isArray(d.kb) ? d.kb : [];
       state.settings = Object.assign(defaultState().settings, d.settings || {});
       if (!Array.isArray(state.settings.models)) state.settings.models = [];
+      if (!Array.isArray(state.settings.localDownloaded)) state.settings.localDownloaded = [];
+      if (state.settings.engine !== 'groq') state.settings.engine = 'local';
     }
   } catch (e) {}
   state.messages = state.messages.filter(m => m && typeof m.content === 'string' && m.content.trim());
@@ -277,7 +314,8 @@ function load() {
   renderKB();
   updateStats();
   updateSendBtn();
-  updateWebBtn();
+  refreshLocalUI();
+  if (isLocal()) checkGpu().then(refreshLocalUI);
   if (state.settings.apiKey && state.settings.models.length === 0) fetchModels(true);
 }
 
@@ -478,8 +516,12 @@ function webModel() {
   return '';
 }
 
+function isLocal() {
+  return state.settings.engine === 'local';
+}
+
 function useWeb() {
-  return state.settings.webSearch && !!webModel();
+  return !isLocal() && state.settings.webSearch && !!webModel();
 }
 
 function updateWebBtn() {
@@ -487,9 +529,13 @@ function updateWebBtn() {
   const wm = webModel();
   const on = useWeb();
   btn.classList.toggle('on', on);
-  btn.disabled = busy || !wm;
+  btn.disabled = busy || isLocal() || !wm;
   let hint = '';
-  if (!state.settings.models.length) hint = '';
+  if (isLocal()) {
+    const lm = localModelInfo();
+    hint = '📱 Telefonda · ' + lm.label.split(' (')[0] + (local.loadedId ? ' · hazır' : ' · ilk mesajda yüklenir');
+  }
+  else if (!state.settings.models.length) hint = 'Groq seçili ama API anahtarı yok · Ayarlar';
   else if (!wm) hint = 'İnternet araması için hesabında gpt-oss modeli bulunamadı';
   else if (on) hint = '🌐 İnternet açık · ' + wm.replace('openai/', '');
   else hint = 'İnternet kapalı · ' + state.settings.model;
@@ -511,7 +557,12 @@ input.addEventListener('input', () => {
 input.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendMessage(); }
 });
-$('sendBtn').addEventListener('click', () => { if (busy) { if (abortCtrl) abortCtrl.abort(); } else sendMessage(); });
+$('sendBtn').addEventListener('click', () => {
+  if (!busy) return sendMessage();
+  stopRequested = true;
+  if (abortCtrl) abortCtrl.abort();
+  if (local.engine) local.engine.interruptGenerate();
+});
 document.querySelectorAll('[data-ask]').forEach(b => b.addEventListener('click', () => {
   input.value = b.dataset.ask; sendMessage();
 }));
@@ -545,14 +596,16 @@ function friendlyError(status, body) {
 async function sendMessage() {
   const text = input.value.trim();
   if (!text || busy) return;
-  if (!state.settings.apiKey) { alert('Önce Ayarlar sekmesinden Groq API anahtarını gir.'); return; }
-  if (!state.settings.model) { alert('Model seçilmedi. Ayarlar > Modelleri Güncelle.'); return; }
+  const localMode = isLocal();
+  if (!localMode && !state.settings.apiKey) { alert('Groq seçili ama API anahtarı yok. Ayarlar\'dan anahtar gir ya da "Telefonda" kaynağını seç.'); return; }
+  if (!localMode && !state.settings.model) { alert('Model seçilmedi. Ayarlar > Modelleri Güncelle.'); return; }
 
   input.value = '';
   input.style.height = 'auto';
   busy = true;
+  stopRequested = false;
   updateSendBtn();
-  updateWebBtn();
+  refreshLocalUI();
 
   const history = state.messages.filter(m => !m.error && m.content.trim()).slice(-19);
   state.messages.push({ role: 'user', content: text, ts: Date.now() });
@@ -565,10 +618,12 @@ async function sendMessage() {
   typing.classList.add('show');
   scrollToBottom();
 
-  const relevantKB = searchKB(text, 5);
-  const apiMessages = [{ role: 'system', content: buildSystemPrompt(relevantKB, web) }]
-    .concat(history.map(m => ({ role: m.role, content: m.content })))
-    .concat([{ role: 'user', content: text }]);
+  const relevantKB = searchKB(text, localMode ? 3 : 5);
+  const apiMessages = localMode
+    ? buildLocalMessages(relevantKB, history, text)
+    : [{ role: 'system', content: buildSystemPrompt(relevantKB, web) }]
+      .concat(history.map(m => ({ role: m.role, content: m.content })))
+      .concat([{ role: 'user', content: text }]);
 
   const assistantMsg = { role: 'assistant', content: '', ts: Date.now(), kbUsed: relevantKB.length > 0 };
   let bubble = null;
@@ -590,6 +645,11 @@ async function sendMessage() {
   };
 
   try {
+    if (localMode) {
+      await runLocal(apiMessages, delta => { raw += delta; showText(); });
+      if (!bubble && !stopRequested) addError('Yerel model boş cevap döndü. Tekrar dene ya da başka model seç.');
+      return;
+    }
     abortCtrl = new AbortController();
     if (web) {
       await sendWeb(apiMessages, assistantMsg, abortCtrl.signal);
@@ -636,7 +696,7 @@ async function sendMessage() {
     renderMessages();
     updateStats();
     updateSendBtn();
-    updateWebBtn();
+    refreshLocalUI();
   }
 }
 
@@ -679,6 +739,186 @@ async function sendWeb(apiMessages, assistantMsg, signal) {
   });
   state.messages.push(assistantMsg);
 }
+
+// ---------- On-device model (WebLLM over WebGPU) ----------
+const local = { lib: null, engine: null, loadedId: null, loading: null, gpu: null, lastError: null };
+
+function localModelInfo() {
+  return LOCAL_MODELS.find(m => m.key === state.settings.localModel) || LOCAL_MODELS[0];
+}
+
+function localModelId(info) {
+  info = info || localModelInfo();
+  return local.gpu && local.gpu.f16 === false ? info.f32 : info.f16;
+}
+
+async function checkGpu() {
+  if (local.gpu) return local.gpu;
+  if (!navigator.gpu) {
+    local.gpu = { ok: false, reason: 'Bu tarayıcı WebGPU desteklemiyor. iPhone\'da Safari ile aç (iOS 26 ve üstü).' };
+    return local.gpu;
+  }
+  try {
+    const adapter = await navigator.gpu.requestAdapter();
+    local.gpu = adapter ? { ok: true, f16: adapter.features.has('shader-f16') } : { ok: false, reason: 'Ekran kartına erişilemedi.' };
+  } catch (e) {
+    local.gpu = { ok: false, reason: 'WebGPU hatası: ' + e.message };
+  }
+  return local.gpu;
+}
+
+async function loadLib() {
+  if (!local.lib) local.lib = await import(WEBLLM_URL);
+  return local.lib;
+}
+
+function setLocalStatus(text, progress) {
+  $('localStatus').textContent = text;
+  const bar = $('localProgress');
+  bar.style.display = progress == null ? 'none' : '';
+  if (progress != null) bar.firstElementChild.style.width = Math.round(progress * 100) + '%';
+  if (busy && isLocal() && progress != null) $('typingStatus').textContent = text;
+}
+
+function friendlyLocalError(e) {
+  const msg = (e && e.message) || String(e);
+  if (/shader-f16|ShaderF16/i.test(msg)) return 'Bu model telefonunda çalışmıyor. Başka model seç.';
+  if (/out of memory|OOM|device (was )?lost|allocation/i.test(msg)) return 'Telefonun belleği yetmedi. Daha küçük bir model seç (Llama 3.2 1B veya Gemma 3 1B).';
+  if (/quota/i.test(msg)) return 'Telefonda yeterli depolama alanı yok.';
+  if (/fetch|network|load failed|importing a module/i.test(msg)) return 'İndirme başarısız. İnternet bağlantını kontrol et (Wi-Fi önerilir).';
+  return msg;
+}
+
+function ensureLocalModel() {
+  if (local.loading) return local.loading;
+  local.loading = (async () => {
+    try {
+      const gpu = await checkGpu();
+      if (!gpu.ok) throw new Error(gpu.reason);
+      const id = localModelId();
+      if (!id) throw new Error(localModelInfo().label + ' bu telefonda çalışmıyor. Başka model seç.');
+      if (local.engine && local.loadedId === id) return local.engine;
+      setLocalStatus('Hazırlanıyor...', 0);
+      const lib = await loadLib();
+      if (local.engine) { await local.engine.unload(); local.engine = null; local.loadedId = null; }
+      local.engine = await lib.CreateMLCEngine(id, {
+        initProgressCallback: r => setLocalStatus('Model yükleniyor: %' + Math.round(r.progress * 100), r.progress)
+      });
+      local.loadedId = id;
+      local.lastError = null;
+      if (!state.settings.localDownloaded.includes(id)) { state.settings.localDownloaded.push(id); save(); }
+      return local.engine;
+    } catch (e) {
+      local.engine = null; local.loadedId = null;
+      local.lastError = friendlyLocalError(e);
+      throw new Error(local.lastError);
+    } finally {
+      local.loading = null;
+      refreshLocalUI();
+    }
+  })();
+  refreshLocalUI();
+  return local.loading;
+}
+
+function clip(s, n) {
+  return s.length > n ? s.slice(0, n) + '…' : s;
+}
+
+// Small models have a 4k context: keep history short and merge same-role turns
+function buildLocalMessages(relevantKB, history, text) {
+  let sys = (state.settings.sysPrompt || DEFAULT_SYS) +
+    '\nBugünün tarihi: ' + new Date().toLocaleDateString('tr-TR', { year: 'numeric', month: 'long', day: 'numeric' }) + '.';
+  if (relevantKB.length) {
+    sys += '\n\nKullanıcının sana öğrettiği bilgiler (soruyla ilgiliyse kullan):\n' +
+      relevantKB.map(k => '- ' + k.title + ': ' + clip(k.content, 600)).join('\n');
+  }
+  const msgs = [{ role: 'system', content: sys }];
+  history.slice(-6).concat([{ role: 'user', content: text }]).forEach(m => {
+    const content = clip(m.content, 1500);
+    const last = msgs[msgs.length - 1];
+    if (last.role === m.role) last.content += '\n\n' + content;
+    else msgs.push({ role: m.role, content });
+  });
+  if (msgs[1] && msgs[1].role === 'assistant') msgs.splice(1, 1);
+  return msgs;
+}
+
+async function runLocal(messages, onDelta) {
+  const gpu = await checkGpu();
+  if (!gpu.ok) throw new Error(gpu.reason);
+  const info = localModelInfo();
+  const id = localModelId(info);
+  const ready = local.engine && local.loadedId === id;
+  if (!ready && id && !state.settings.localDownloaded.includes(id) &&
+      !confirm(info.label + ' ilk kez telefonuna indirilecek (' + info.size + '). Wi-Fi önerilir. Devam edilsin mi?')) {
+    throw new Error('İndirme iptal edildi. Model indirilmeden yerel mod çalışmaz.');
+  }
+  const engine = await ensureLocalModel();
+  $('typingStatus').textContent = '';
+  const req = { messages, stream: true, temperature: 0.7, max_tokens: 1024 };
+  if (/^Qwen3/.test(local.loadedId)) req.extra_body = { enable_thinking: false };
+  const chunks = await engine.chat.completions.create(req);
+  for await (const c of chunks) {
+    const d = c.choices && c.choices[0] && c.choices[0].delta && c.choices[0].delta.content;
+    if (d) onDelta(d);
+  }
+}
+
+function refreshLocalUI() {
+  document.querySelectorAll('#engineSeg button').forEach(b => b.classList.toggle('active', b.dataset.engine === state.settings.engine));
+  $('localCard').style.display = isLocal() ? '' : 'none';
+  const sel = $('localModelSelect');
+  if (!sel.options.length) {
+    sel.innerHTML = LOCAL_MODELS.map(m => `<option value="${m.key}">${escapeHtml(m.label)} · ${m.size}</option>`).join('');
+  }
+  sel.value = localModelInfo().key;
+  sel.disabled = !!local.loading || busy;
+  const id = localModelId();
+  const loaded = !!local.engine && local.loadedId === id;
+  const downloaded = !!id && state.settings.localDownloaded.includes(id);
+  const btn = $('localLoadBtn');
+  btn.disabled = !!local.loading || loaded || !id || (local.gpu && !local.gpu.ok);
+  btn.textContent = local.loading ? 'Yükleniyor...' : loaded ? 'Hazır ✓' : downloaded ? 'Hafızaya Yükle' : 'İndir (' + localModelInfo().size + ')';
+  $('localDeleteBtn').disabled = !!local.loading || busy || !downloaded;
+  if (!local.loading) {
+    if (local.gpu && !local.gpu.ok) setLocalStatus(local.gpu.reason, null);
+    else if (!id) setLocalStatus('Bu model telefonunda çalışmıyor, başka model seç.', null);
+    else if (local.lastError) setLocalStatus('Yüklenemedi: ' + local.lastError, null);
+    else if (loaded) setLocalStatus('Model hafızada, sohbete hazır.', null);
+    else if (downloaded) setLocalStatus('İndirilmiş. İlk mesajda otomatik yüklenir (birkaç saniye sürer).', null);
+    else setLocalStatus('Henüz indirilmedi.', null);
+  }
+  updateWebBtn();
+}
+
+document.querySelectorAll('#engineSeg button').forEach(b => b.addEventListener('click', () => {
+  if (busy) return;
+  state.settings.engine = b.dataset.engine;
+  save();
+  refreshLocalUI();
+  if (isLocal()) checkGpu().then(refreshLocalUI);
+}));
+$('localModelSelect').addEventListener('change', () => {
+  state.settings.localModel = $('localModelSelect').value;
+  local.lastError = null;
+  save(); refreshLocalUI();
+});
+$('localLoadBtn').addEventListener('click', () => { ensureLocalModel().catch(() => {}); });
+$('localDeleteBtn').addEventListener('click', async () => {
+  const id = localModelId();
+  if (!id || !confirm(localModelInfo().label + ' telefonundan silinsin mi? Tekrar kullanmak için yeniden indirmen gerekir.')) return;
+  try {
+    const lib = await loadLib();
+    if (local.engine && local.loadedId === id) { await local.engine.unload(); local.engine = null; local.loadedId = null; }
+    await lib.deleteModelAllInfoInCache(id);
+  } catch (e) {
+    alert('Silinemedi: ' + friendlyLocalError(e));
+    return;
+  }
+  state.settings.localDownloaded = state.settings.localDownloaded.filter(x => x !== id);
+  save(); refreshLocalUI();
+});
 
 // ---------- Knowledge base search ----------
 function tokenize(text) {
@@ -827,7 +1067,7 @@ $('clearAllBtn').addEventListener('click', () => {
   modelsStatus = '';
   $('apiKey').value = '';
   $('sysPrompt').value = '';
-  populateModelSelect(); updateApiStatus(); renderMessages(); renderKB(); updateStats(); updateWebBtn();
+  populateModelSelect(); updateApiStatus(); renderMessages(); renderKB(); updateStats(); refreshLocalUI();
 });
 
 load();
